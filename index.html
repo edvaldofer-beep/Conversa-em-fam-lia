@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat Família - Acesso Direto</title>
+    <style>
+        :root {
+            --primary-color: #075e54;
+            --bg-color: #e5ddd5;
+        }
+
+        body, html {
+            margin: 0; padding: 0;
+            height: 100%; width: 100%;
+            font-family: 'Segoe UI', sans-serif;
+            overflow: hidden;
+        }
+
+        #chat-container {
+            width: 100vw; height: 100vh;
+            background: var(--bg-color);
+            display: flex; flex-direction: column;
+        }
+
+        #chat-header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 20px;
+            font-weight: bold;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+
+        #messages {
+            flex: 1;
+            padding: 20px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message {
+            padding: 8px 15px;
+            border-radius: 8px;
+            max-width: 80%;
+            font-size: 15px;
+            box-shadow: 0 1px 1px rgba(0,0,0,0.1);
+        }
+
+        .sent { align-self: flex-end; background-color: #dcf8c6; }
+        .received { align-self: flex-start; background-color: #ffffff; }
+
+        #input-area {
+            padding: 10px 15px;
+            background: #f0f0f0;
+            display: flex; gap: 10px;
+        }
+
+        input {
+            flex: 1; padding: 12px;
+            border: none; border-radius: 25px; outline: none;
+        }
+
+        button {
+            background-color: var(--primary-color);
+            color: white; border: none;
+            padding: 10px 20px; border-radius: 25px;
+            cursor: pointer; font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div id="chat-container">
+    <div id="chat-header">👨‍👩‍👧‍👦 Conversa em Família</div>
+    <div id="messages"></div>
+    <form id="input-area">
+        <input type="text" id="message-input" placeholder="Digite uma mensagem..." autocomplete="off">
+        <button type="submit">Enviar</button>
+    </form>
+</div>
+
+<script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+    import { getFirestore, collection, addDoc, query, orderBy, onSnapshot, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+    const firebaseConfig = {
+        apiKey: "AIzaSyBXdIuCgpUBZAiYrmpqFUlq5wimUdGTXWw",
+        authDomain: "conversa-em-familia.firebaseapp.com",
+        projectId: "conversa-em-familia",
+        storageBucket: "conversa-em-familia.firebasestorage.app",
+        messagingSenderId: "344249247945",
+        appId: "1:344249247945:web:4dd75c5b51dd5cc58a4518"
+    };
+
+    const app = initializeApp(firebaseConfig);
+    const db = getFirestore(app);
+    const messagesCol = collection(db, "messages");
+
+    // Gerar um ID temporário apenas para esta sessão (para saber qual bolha é sua)
+    const myId = Math.random().toString(36).substring(7);
+
+    // Carregar mensagens automaticamente ao abrir
+    const q = query(messagesCol, orderBy("createdAt", "asc"));
+    onSnapshot(q, (snapshot) => {
+        const messagesDiv = document.getElementById('messages');
+        messagesDiv.innerHTML = '';
+        snapshot.forEach((doc) => {
+            const data = doc.data();
+            const type = data.senderId === myId ? 'sent' : 'received';
+            
+            const msgBubble = document.createElement('div');
+            msgBubble.classList.add('message', type);
+            msgBubble.textContent = data.text;
+            messagesDiv.appendChild(msgBubble);
+        });
+        messagesDiv.scrollTop = messagesDiv.scrollHeight;
+    });
+
+    // Enviar mensagem
+    document.getElementById('input-area').onsubmit = async (e) => {
+        e.preventDefault();
+        const input = document.getElementById('message-input');
+        const text = input.value.trim();
+
+        if (text) {
+            input.value = '';
+            await addDoc(messagesCol, {
+                text: text,
+                senderId: myId,
+                createdAt: serverTimestamp()
+            });
+        }
+    };
+</script>
+</body>
+</html>
